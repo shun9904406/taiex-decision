@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAIEX 策略與 10萬風控決策台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-16">
+  <div class="max-w-3xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- 頁首 -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold text-emerald-400">
+          📱 TAIEX 每日策略決策台
+        </h1>
+        <span class="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full">
+          10萬學習版・三層判斷
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-400 mt-2">
+        整合乖離型態、09:00 買賣單、高低差與 10 萬資金風控；資料自動保存在本機瀏覽器。
+      </p>
+    </header>
+
+    <!-- 官方資料一鍵核對連結 -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <h2 class="text-base font-semibold text-emerald-300 mb-3">🔗 期交所／證交所一鍵核對連結</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center text-xs sm:text-sm">
+        <a href="https://www.taifex.com.tw/cht/3/callsAndPutsDate" target="_blank" rel="noopener noreferrer"
+           class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl py-2.5 px-2 font-medium text-sky-300 transition">
+          三大法人分計
+        </a>
+        <a href="https://www.taifex.com.tw/cht/3/optDailyMarketReport" target="_blank" rel="noopener noreferrer"
+           class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl py-2.5 px-2 font-medium text-sky-300 transition">
+          選擇權每日行情
+        </a>
+        <a href="https://mis.taifex.com.tw/futures/" target="_blank" rel="noopener noreferrer"
+           class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl py-2.5 px-2 font-medium text-sky-300 transition">
+          期交所 MIS
+        </a>
+        <a href="https://www.twse.com.tw/zh/trading/foreign/t86.html" target="_blank" rel="noopener noreferrer"
+           class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl py-2.5 px-2 font-medium text-sky-300 transition">
+          證交所三大法人
+        </a>
+      </div>
+    </section>
+
+    <!-- 10 萬資金風控設定 -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <h2 class="text-base font-semibold text-amber-300 mb-3">💰 資金與單筆風控設定</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">帳戶資金 (元)</label>
+          <input id="capital" type="number" step="5000" value="100000" oninput="recalcAll()"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">單筆風險上限 (%)</label>
+          <input id="riskPct" type="number" min="1" max="30" step="1" value="10" oninput="recalcAll()"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+        </div>
+        <div class="bg-slate-950 border border-amber-500/30 rounded-xl px-3 py-2 flex flex-col justify-center">
+          <span class="text-xs text-slate-400">單筆建議風險上限</span>
+          <span id="maxRiskDisplay" class="text-base font-bold text-amber-400">10,000 元</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 三層盤勢輸入 -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+      <h2 class="text-base font-semibold text-emerald-300">📊 三層盤勢輸入</h2>
+
+      <!-- 第一層 -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold text-slate-300">1️⃣ 第一層：加權指數與 20MA（月線）乖離</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">台股加權指數</label>
+            <input id="taiex" type="number" step="10" value="45862.52" oninput="recalcAll()"
+                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">20日均線 (月線)</label>
+            <input id="ma20" type="number" step="10" value="45000" oninput="recalcAll()"
+                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm">
+          <span class="text-slate-400">目前乖離（加權 - 月線）：</span>
+          <span id="diffDisplay" class="font-bold text-emerald-400">+862.52 點</span>
+        </div>
+      </div>
+
+      <!-- 第二層 -->
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <div class="text-xs font-semibold text-slate-300">2️⃣ 第二層：09:00 買賣單較前日增減（萬）</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">買單增減 (萬)</label>
+            <input id="buyDelta" type="number" step="5" value="0" oninput="recalcAll()"
+                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">賣單增減 (萬)</label>
+            <input id="sellDelta" type="number" step="5" value="0" oninput="recalcAll()"
+                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 第三層 -->
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <div class="text-xs font-semibold text-slate-300">3️⃣ 第三層：高低差、權利金與結算/長假狀態</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">近2～3日高低差 (點)</label>
+            <input id="range3d" type="number" step="50" value="900" oninput="recalcAll()"
+                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+          </div>
+          <label class="flex items-center gap-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer">
+            <input id="highIv" type="checkbox" onchange="recalcAll()" class="w-4 h-4 accent-emerald-400" />
+            <span>權利金／讓分偏高</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer">
+            <input id="holidayEve" type="checkbox" onchange="recalcAll()" class="w-4 h-4 accent-emerald-400" />
+            <span>結算日或長假前</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 決策輸出 -->
+    <section class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 shadow-lg space-y-3">
+      <h2 class="text-base font-semibold text-emerald-300">🎯 今日綜合決策建議</h2>
+      <div id="adviceBox" class="space-y-2.5 text-xs sm:text-sm leading-relaxed"></div>
+    </section>
+
+    <!-- 每日操作檢核表 -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-emerald-300">✅ 每日下單前檢核表</h2>
+        <button onclick="resetChecklist()" class="text-xs text-slate-400 hover:text-white underline">清除勾選</button>
+      </div>
+      <div class="space-y-2 text-xs sm:text-sm">
+        <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
+          <input type="checkbox" class="chk-item w-4 h-4 accent-emerald-400" onchange="saveChecklist()" />
+          <span>已核對加權指數、月線乖離與官方籌碼連結</span>
+        </label>
+        <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
+          <input type="checkbox" class="chk-item w-4 h-4 accent-emerald-400" onchange="saveChecklist()" />
+          <span>已觀察 09:00 買賣單增減與近 2～3 日高低差</span>
+        </label>
+        <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
+          <input type="checkbox" class="chk-item w-4 h-4 accent-emerald-400" onchange="saveChecklist()" />
+          <span>已確認權利金／讓分成本合理，且單筆風險在 10 萬風控上限內</span>
+        </label>
+        <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
+          <input type="checkbox" class="chk-item w-4 h-4 accent-emerald-400" onchange="saveChecklist()" />
+          <span>已設定停利與不凹單紀律（獲利達標適度平倉、不硬扛逆勢）</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 交易與損益紀錄 -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-emerald-300">📒 10萬資金交易紀錄</h2>
+        <div class="text-xs sm:text-sm font-bold">
+          累計損益：<span id="totalPnl" class="text-emerald-400">0 元</span>｜
+          目前資金：<span id="currentEquity" class="text-amber-300">100,000 元</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <input id="logDate" type="date" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        <input id="logStrat" type="text" placeholder="策略 (如 BP/價差)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        <input id="logPnl" type="number" step="100" placeholder="損益 (元, 可負)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        <button onclick="addTradeLog()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl px-3 py-2 text-xs transition">
+          ＋ 新增紀錄
+        </button>
+      </div>
+      <input id="logNote" type="text" placeholder="盤感／停利停損檢討備註（選填）"
+             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+
+      <div id="logList" class="space-y-2 text-xs"></div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = "taiex_100k_decision_v1";
+    let tradeLogs = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.capital !== undefined) document.getElementById("capital").value = s.capital;
+        if (s.riskPct !== undefined) document.getElementById("riskPct").value = s.riskPct;
+        if (s.taiex !== undefined) document.getElementById("taiex").value = s.taiex;
+        if (s.ma20 !== undefined) document.getElementById("ma20").value = s.ma20;
+        if (s.buyDelta !== undefined) document.getElementById("buyDelta").value = s.buyDelta;
+        if (s.sellDelta !== undefined) document.getElementById("sellDelta").value = s.sellDelta;
+        if (s.range3d !== undefined) document.getElementById("range3d").value = s.range3d;
+        if (s.highIv !== undefined) document.getElementById("highIv").checked = s.highIv;
+        if (s.holidayEve !== undefined) document.getElementById("holidayEve").checked = s.holidayEve;
+        if (Array.isArray(s.checklist)) {
+          document.querySelectorAll(".chk-item").forEach((el, idx) => {
+            el.checked = Boolean(s.checklist[idx]);
+          });
+        }
+        if (Array.isArray(s.tradeLogs)) {
+          tradeLogs = s.tradeLogs;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveState() {
+      const checklist = Array.from(document.querySelectorAll(".chk-item")).map(el => el.checked);
+      const state = {
+        capital: parseFloat(document.getElementById("capital").value) || 100000,
+        riskPct: parseFloat(document.getElementById("riskPct").value) || 10,
+        taiex: parseFloat(document.getElementById("taiex").value) || 0,
+        ma20: parseFloat(document.getElementById("ma20").value) || 0,
+        buyDelta: parseFloat(document.getElementById("buyDelta").value) || 0,
+        sellDelta: parseFloat(document.getElementById("sellDelta").value) || 0,
+        range3d: parseFloat(document.getElementById("range3d").value) || 0,
+        highIv: document.getElementById("highIv").checked,
+        holidayEve: document.getElementById("holidayEve").checked,
+        checklist,
+        tradeLogs
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function saveChecklist() {
+      saveState();
+    }
+
+    function resetChecklist() {
+      document.querySelectorAll(".chk-item").forEach(el => (el.checked = false));
+      saveState();
+    }
+
+    function recalcAll() {
+      const capital = parseFloat(document.getElementById("capital").value) || 100000;
+      const riskPct = parseFloat(document.getElementById("riskPct").value) || 10;
+      const maxRisk = Math.round(capital * riskPct / 100);
+      document.getElementById("maxRiskDisplay").innerText = `${maxRisk.toLocaleString()} 元`;
+
+      const taiex = parseFloat(document.getElementById("taiex").value) || 0;
+      const ma20 = parseFloat(document.getElementById("ma20").value) || 0;
+      const diff = +(taiex - ma20).toFixed(2);
+
+      const diffEl = document.getElementById("diffDisplay");
+      diffEl.innerText = `${diff >= 0 ? "+" : ""}${diff.toLocaleString()} 點`;
+      diffEl.className = `font-bold ${diff >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+
+      const buyDelta = parseFloat(document.getElementById("buyDelta").value) || 0;
+      const sellDelta = parseFloat(document.getElementById("sellDelta").value) || 0;
+      const range3d = parseFloat(document.getElementById("range3d").value) || 0;
+      const highIv = document.getElementById("highIv").checked;
+      const holidayEve = document.getElementById("holidayEve").checked;
+
+      let l1 = "";
+      if (diff >= 400) {
+        l1 = "第一層（乖離）：正乖離 ≥ 400 點，留意漲多壓回或逆勢賣方/雙賣節奏，切忌追高或長抱逆勢單。";
+      } else if (diff >= 100) {
+        l1 = "第一層（乖離）：位於月線上方 ≥ 100 點，偏多格局為主，優先順勢偏多、價差或嚴守停損。";
+      } else if (diff <= -300) {
+        l1 = "第一層（乖離）：負乖離 ≤ -300 點，偏空或跌深波動大，留意空頭單邊/價差或跌深反彈條件。";
+      } else {
+        l1 = "第一層（乖離）：均線附近或乖離居中，留意區間震盪、量縮觀望或雙賣/保險控管。";
+      }
+
+      let l2 = "";
+      if (buyDelta > 0 && sellDelta <= 0) {
+        l2 = "第二層（09:00 買賣單）：買單增加且賣單未擴增，短線買氣偏積極，留意壓回低接或順勢偏多節奏。";
+      } else if (buyDelta < 0 && sellDelta > 0) {
+        l2 = "第二層（09:00 買賣單）：買單縮水且賣單增加，高檔壓力或追高意願降溫，多單宜留意獲利了結或減碼。";
+      } else if (buyDelta < 0 && sellDelta < 0) {
+        l2 = "第二層（09:00 買賣單）：買賣單雙雙減少，偏向整理或觀望盤，建議縮小口數、不追高殺低。";
+      } else {
+        l2 = "第二層（09:00 買賣單）：買賣單變化交錯，建議先看開盤高低與盤中走勢再決定是否出手。";
+      }
+
+      let l3 = `第三層（風控與波動）：單筆風險上限 ${maxRisk.toLocaleString()} 元。`;
+      if (highIv) {
+        l3 += " 權利金／讓分偏高，買方成本較重，需夠大行情才划算，切忌重倉。";
+      } else if (range3d >= 1200) {
+        l3 += " 近幾日高低差偏大，波動劇烈，嚴控口數與停利停損，不硬凹單。";
+      } else {
+        l3 += " 波動相對溫和，依檢核表小口練習，有合理獲利可適度停利。";
+      }
+      if (holidayEve) {
+        l3 += " ⚠️ 接近結算或長假，留倉前務必評估跳空與時間價值風險。";
+      }
+
+      document.getElementById("adviceBox").innerHTML = `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-emerald-200">${l1}</div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-sky-200">${l2}</div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-amber-200">${l3}</div>
+      `;
+
+      renderLogs(capital);
+      saveState();
+    }
+
+    function addTradeLog() {
+      const dateVal = document.getElementById("logDate").value || new Date().toISOString().slice(0, 10);
+      const stratVal = document.getElementById("logStrat").value.trim() || "一般操作";
+      const pnlVal = parseFloat(document.getElementById("logPnl").value);
+      const noteVal = document.getElementById("logNote").value.trim();
+
+      if (isNaN(pnlVal)) return;
+
+      tradeLogs.unshift({
+        id: Date.now(),
+        date: dateVal,
+        strat: stratVal,
+        pnl: pnlVal,
+        note: noteVal
+      });
+
+      document.getElementById("logStrat").value = "";
+      document.getElementById("logPnl").value = "";
+      document.getElementById("logNote").value = "";
+
+      const capital = parseFloat(document.getElementById("capital").value) || 100000;
+      renderLogs(capital);
+      saveState();
+    }
+
+    function deleteLog(id) {
+      tradeLogs = tradeLogs.filter(item => item.id !== id);
+      const capital = parseFloat(document.getElementById("capital").value) || 100000;
+      renderLogs(capital);
+      saveState();
+    }
+
+    function renderLogs(capital) {
+      const sumPnl = tradeLogs.reduce((acc, item) => acc + (parseFloat(item.pnl) || 0), 0);
+      const equity = capital + sumPnl;
+
+      const pnlEl = document.getElementById("totalPnl");
+      pnlEl.innerText = `${sumPnl >= 0 ? "+" : ""}${sumPnl.toLocaleString()} 元`;
+      pnlEl.className = sumPnl >= 0 ? "text-emerald-400" : "text-rose-400";
+
+      document.getElementById("currentEquity").innerText = `${equity.toLocaleString()} 元`;
+
+      const listEl = document.getElementById("logList");
+      if (tradeLogs.length === 0) {
+        listEl.innerHTML = `<div class="text-slate-500 text-center py-3">尚無交易紀錄，新增後會自動計算 10 萬帳戶損益。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = tradeLogs.map(item => {
+        const isPos = item.pnl >= 0;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5">
+            <div class="min-w-0">
+              <div class="font-medium text-slate-200">
+                ${item.date}・<span class="text-emerald-300">${item.strat}</span>・
+                <span class="${isPos ? "text-emerald-400" : "text-rose-400"} font-bold">
+                  ${isPos ? "+" : ""}${Number(item.pnl).toLocaleString()} 元
+                </span>
+              </div>
+              ${item.note ? `<div class="text-slate-400 truncate mt-0.5">${item.note}</div>` : ""}
+            </div>
+            <button onclick="deleteLog(${item.id})" class="text-slate-500 hover:text-rose-400 px-2 py-1 shrink-0">✕</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("logDate").value = new Date().toISOString().slice(0, 10);
+    loadState();
+    recalcAll();
+  </script>
+</body>
+</html>
