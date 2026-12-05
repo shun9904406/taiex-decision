@@ -3,11 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TAIEX 策略與 10萬風控決策台</title>
+  <title>TAIEX 策略決策台與教學庫 v3</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 平滑展開與隱藏捲軸 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-16">
-  <div class="max-w-3xl mx-auto px-4 pt-6 space-y-6">
+
+  <!-- 頂部固定雙分頁導覽列 -->
+  <nav class="sticky top-0 z-50 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="font-bold text-emerald-400 text-sm sm:text-base truncate">
+        📈 TAIEX W-Reversal
+      </div>
+      <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
+        <button id="tabBtnDashboard" onclick="switchTab('dashboard')"
+                class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-500 text-slate-950">
+          📊 每日決策台
+        </button>
+        <button id="tabBtnGuide" onclick="switchTab('guide')"
+                class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white">
+          📚 策略教學庫
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- 分頁一：📊 每日決策台 (完整保留 v2 功能與 localStorage) -->
+  <!-- ========================================================= -->
+  <main id="viewDashboard" class="max-w-3xl mx-auto px-4 pt-5 space-y-6">
 
     <!-- 頁首 -->
     <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
@@ -16,15 +44,15 @@
           📱 TAIEX 每日策略決策台
         </h1>
         <span class="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full">
-          10萬學習版・三層判斷
+          10萬學習版・v3 含教學庫
         </span>
       </div>
       <p class="text-xs sm:text-sm text-slate-400 mt-2">
-        整合乖離型態、09:00 買賣單、高低差與 10 萬資金風控；資料自動保存在本機瀏覽器。
+        整合乖離型態、09:00 買賣單四象限、高低差、滑點/價差單提醒與 10 萬風控；資料保存在本機瀏覽器。
       </p>
     </header>
 
-    <!-- 官方資料一鍵核對連結 -->
+    <!-- 官方核對連結 -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
       <h2 class="text-base font-semibold text-emerald-300 mb-3">🔗 期交所／證交所一鍵核對連結</h2>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center text-xs sm:text-sm">
@@ -58,7 +86,7 @@
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">單筆風險上限 (%)</label>
-          <input id="riskPct" type="number" min="1" max="30" step="1" value="10" oninput="recalcAll()"
+          <input id="riskPct" type="number" min="1" max="20" step="1" value="10" oninput="recalcAll()"
                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
         </div>
         <div class="bg-slate-950 border border-amber-500/30 rounded-xl px-3 py-2 flex flex-col justify-center">
@@ -95,7 +123,7 @@
 
       <!-- 第二層 -->
       <div class="space-y-2 pt-2 border-t border-slate-800">
-        <div class="text-xs font-semibold text-slate-300">2️⃣ 第二層：09:00 買賣單較前日增減（萬）</div>
+        <div class="text-xs font-semibold text-slate-300">2️⃣ 第二層：09:00 買賣單增減與四象限</div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">買單增減 (萬)</label>
@@ -108,20 +136,32 @@
                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
           </div>
         </div>
+        <div class="flex flex-wrap gap-1.5 pt-1 text-xs">
+          <button type="button" onclick="setOrderPreset(20, -15)" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-emerald-300">買增賣減 (偏多)</button>
+          <button type="button" onclick="setOrderPreset(-20, 15)" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-rose-300">買減賣增 (偏空)</button>
+          <button type="button" onclick="setOrderPreset(15, 15)" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-slate-300">雙增 (先觀望)</button>
+          <button type="button" onclick="setOrderPreset(-15, -15)" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded-lg text-slate-300">雙減 (整理降口數)</button>
+        </div>
       </div>
 
       <!-- 第三層 -->
       <div class="space-y-2 pt-2 border-t border-slate-800">
-        <div class="text-xs font-semibold text-slate-300">3️⃣ 第三層：高低差、權利金與結算/長假狀態</div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+        <div class="text-xs font-semibold text-slate-300">3️⃣ 第三層：高低差、權利金、震盪與結算/長假</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">近2～3日高低差 (點)</label>
             <input id="range3d" type="number" step="50" value="900" oninput="recalcAll()"
                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
           </div>
-          <label class="flex items-center gap-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer">
+          <label class="flex items-center gap-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer self-end">
             <input id="highIv" type="checkbox" onchange="recalcAll()" class="w-4 h-4 accent-emerald-400" />
             <span>權利金／讓分偏高</span>
+          </label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex items-center gap-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer">
+            <input id="wideSpreadOrChop" type="checkbox" onchange="recalcAll()" class="w-4 h-4 accent-amber-400" />
+            <span>近期劇烈震盪／買賣價差大（慎用價差單與市價）</span>
           </label>
           <label class="flex items-center gap-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 cursor-pointer">
             <input id="holidayEve" type="checkbox" onchange="recalcAll()" class="w-4 h-4 accent-emerald-400" />
@@ -133,8 +173,15 @@
 
     <!-- 決策輸出 -->
     <section class="bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 shadow-lg space-y-3">
-      <h2 class="text-base font-semibold text-emerald-300">🎯 今日綜合決策建議</h2>
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-emerald-300">🎯 今日綜合決策建議</h2>
+        <button onclick="switchTab('guide')" class="text-xs text-sky-400 hover:underline">查看完整策略教學 →</button>
+      </div>
       <div id="adviceBox" class="space-y-2.5 text-xs sm:text-sm leading-relaxed"></div>
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs text-slate-400">
+        <span class="text-slate-300 font-semibold">規則狀態提醒：</span>
+        主軸採「乖離與型態＋09:00 買賣單增減＋高低差＋權利金/風控」；過往部分舊規律若實戰準確度下降已列為觀察/停用，不盲目套用。
+      </div>
     </section>
 
     <!-- 每日操作檢核表 -->
@@ -150,15 +197,15 @@
         </label>
         <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
           <input type="checkbox" class="chk-item w-4 h-4 accent-emerald-400" onchange="saveChecklist()" />
-          <span>已觀察 09:00 買賣單增減與近 2～3 日高低差</span>
+          <span>已觀察 09:00 買賣單增減（四象限）與近 2～3 日高低差</span>
         </label>
         <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
           <input type="checkbox" class="chk-item w-4 h-4 accent-emerald-400" onchange="saveChecklist()" />
-          <span>已確認權利金／讓分成本合理，且單筆風險在 10 萬風控上限內</span>
+          <span>已確認權利金／讓分／買賣價差合理，且單筆風險在 10 萬風控上限內</span>
         </label>
         <label class="flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-3 cursor-pointer">
           <input type="checkbox" class="chk-item w-4 h-4 accent-emerald-400" onchange="saveChecklist()" />
-          <span>已設定停利與不凹單紀律（獲利達標適度平倉、不硬扛逆勢）</span>
+          <span>已核對口數與限價下單，並守住停利與不凹單紀律</span>
         </label>
       </div>
     </section>
@@ -175,23 +222,348 @@
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <input id="logDate" type="date" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-        <input id="logStrat" type="text" placeholder="策略 (如 BP/價差)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        <input id="logStrat" type="text" placeholder="策略 (如 BP/BC/當沖)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
         <input id="logPnl" type="number" step="100" placeholder="損益 (元, 可負)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
         <button onclick="addTradeLog()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl px-3 py-2 text-xs transition">
           ＋ 新增紀錄
         </button>
       </div>
-      <input id="logNote" type="text" placeholder="盤感／停利停損檢討備註（選填）"
-             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <select id="logRuleOk" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+          <option value="依紀律執行">依紀律執行</option>
+          <option value="盤勢突變／小失誤">盤勢突變／小失誤</option>
+          <option value="違規（凹單／手滑／追高）">違規（凹單／手滑／追高）</option>
+        </select>
+        <input id="logNote" type="text" placeholder="盤感／停利停損檢討備註（選填）"
+               class="sm:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+      </div>
 
       <div id="logList" class="space-y-2 text-xs"></div>
     </section>
 
-  </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 分頁二：📚 策略教學庫 (心法、三層SOP、可篩選策略卡片、風控) -->
+  <!-- ========================================================= -->
+  <main id="viewGuide" class="max-w-3xl mx-auto px-4 pt-5 space-y-6 hidden">
+
+    <!-- 教學庫頁首 -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold text-emerald-400">
+          📚 OP 策略教學與實戰手冊
+        </h1>
+        <span class="text-xs bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2.5 py-1 rounded-full">
+          基礎教材 × 日常實戰
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-400 mt-2">
+        先讀懂莊家公平原則與「讓分」，再依三層濾網挑選對應策略；點擊下方策略卡片可展開完整進出場 SOP。
+      </p>
+    </header>
+
+    <!-- 區塊一：核心心法與前置必讀 -->
+    <section class="space-y-3">
+      <h2 class="text-base font-semibold text-emerald-300 px-1">一、 核心心法與前置必讀</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+          <div class="text-sm font-bold text-amber-300">⚖️ 公平原則與贏家思維</div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            選擇權各履約價定價皆符合公平原則，長期盲目操作不會有輸贏。唯一致勝心法：
+            <strong class="text-emerald-300">「避開不利的行情不做，其餘都做就是贏家」</strong>。
+          </p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+          <div class="text-sm font-bold text-sky-300">🎯 看懂 OP「讓分」</div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            做買方是你讓莊家點數；做賣方是莊家讓你點數。<strong class="text-white">讓分就在對面履約價</strong>（買 Call 看同履約價 Put 點數）。剩餘交易日愈少，可接受的讓分要愈低。
+          </p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+          <div class="text-sm font-bold text-rose-300">🔄 動態淘汰與高波動切換</div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            勝率 > 80% 的規律奉為準則，但一旦失效就果斷停用。遇劇烈震盪、買賣價差動輒 5～10 點時，<strong class="text-amber-300">停用價差單</strong>，改採當沖或買方單邊。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊二：每日三層盤勢判斷 SOP -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+      <h2 class="text-base font-semibold text-emerald-300">二、 每日三層盤勢判斷 SOP</h2>
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="bg-slate-950 border-l-4 border-emerald-400 rounded-r-xl p-3.5">
+          <div class="font-bold text-emerald-300 mb-1">第 1 層｜大格局與月線（20MA）乖離</div>
+          <p class="text-slate-300 leading-relaxed">
+            計算「加權指數 − 月線」乖離並搭配 K 線型態（長紅、長黑、≥ 50 點長下影線、突破/跌破月線），先定調目前屬於多頭、空頭、跌深落底或盤整盤。
+          </p>
+        </div>
+        <div class="bg-slate-950 border-l-4 border-sky-400 rounded-r-xl p-3.5">
+          <div class="font-bold text-sky-300 mb-1">第 2 層｜09:00 開盤買賣單「四象限」濾網</div>
+          <ul class="text-slate-300 space-y-1 list-disc list-inside leading-relaxed">
+            <li><strong class="text-emerald-300">買增＋賣減</strong>：偏多明確，找壓回低點做多。</li>
+            <li><strong class="text-rose-300">買減＋賣增</strong>：偏空明確，不留多單、逢高偏空或出脫持股。</li>
+            <li><strong class="text-slate-200">雙增 或 雙減</strong>：整理或方向不明，<strong>不判斷、不進場</strong>或縮小口數。</li>
+            <li><strong class="text-amber-300">超跌訊號</strong>：「賣單創波段新低＋下跌」即為超跌（約 7 成隔天漲回、3 成 2～3 天內漲回）。</li>
+          </ul>
+        </div>
+        <div class="bg-slate-950 border-l-4 border-amber-400 rounded-r-xl p-3.5">
+          <div class="font-bold text-amber-300 mb-1">第 3 層｜台指期「高低差」與權利金把關</div>
+          <ul class="text-slate-300 space-y-1 list-disc list-inside leading-relaxed">
+            <li><strong>高低差口訣</strong>：「<strong>大是低點（由上往下殺的黑 K，歷史落底約佔指數 6.2%～6.3%），小是高點</strong>」，觀察前 2～3 天可預估今日振幅。</li>
+            <li><strong>權利金檢核</strong>：出手前先看價平 C+P 總點數與對面讓分；權利金異常偏高時買方難賺倍數，改當沖或觀望。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊三 & 四：可篩選手風琴策略庫 -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h2 class="text-base font-semibold text-emerald-300">三、 經典策略與高波動實戰庫</h2>
+        <span class="text-xs text-slate-400">點擊卡片展開細則</span>
+      </div>
+
+      <!-- 篩選標籤列 -->
+      <div id="filterBar" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="filterStrategies('all', this)" class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 shrink-0">全部 (12)</button>
+        <button onclick="filterStrategies('bull', this)" class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 shrink-0">📈 偏多</button>
+        <button onclick="filterStrategies('bear', this)" class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 shrink-0">📉 偏空</button>
+        <button onclick="filterStrategies('chop', this)" class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 shrink-0">⚖️ 盤整/反轉</button>
+        <button onclick="filterStrategies('volatile', this)" class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 shrink-0">⚡ 高波動實戰</button>
+      </div>
+
+      <!-- 動態生成的策略手風琴清單 -->
+      <div id="strategyAccordionList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- 區塊五：10 萬元小資金風控與下單防呆 -->
+    <section class="bg-rose-950/30 border border-rose-500/40 rounded-2xl p-5 shadow-lg space-y-3">
+      <h2 class="text-base font-semibold text-rose-300">⚠️ 四、 10 萬元小資金風控與下單防呆</h2>
+      <ul class="text-xs sm:text-sm text-slate-200 space-y-2 list-disc list-inside leading-relaxed">
+        <li><strong class="text-amber-300">單筆風險上限 5%～10%</strong>：10 萬學習資金單筆最大虧損嚴守 5,000～10,000 元，前 1～2 個月以小口數練眼力為主。</li>
+        <li><strong class="text-emerald-300">順勢取代盲目停損</strong>：偏多只做多、偏空只做空，少逆勢硬扛；有合理獲利優先「快樂平倉」，不賭夜盤翻臉、絕不凹單加碼。</li>
+        <li><strong class="text-rose-300">極端盤勢防呆</strong>：劇烈波動時<strong>嚴禁使用市價單</strong>，避開買賣價差過大的履約價；送單前務必二次確認商品與口數，避免手滑放大倉位。</li>
+      </ul>
+    </section>
+
+  </main>
 
   <script>
-    const STORAGE_KEY = "taiex_100k_decision_v1";
+    // =========================================================
+    // 1. 分頁切換邏輯
+    // =========================================================
+    function switchTab(tab) {
+      const dash = document.getElementById("viewDashboard");
+      const guide = document.getElementById("viewGuide");
+      const btnDash = document.getElementById("tabBtnDashboard");
+      const btnGuide = document.getElementById("tabBtnGuide");
+
+      if (tab === "dashboard") {
+        dash.classList.remove("hidden");
+        guide.classList.add("hidden");
+        btnDash.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-500 text-slate-950";
+        btnGuide.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white";
+      } else {
+        dash.classList.add("hidden");
+        guide.classList.remove("hidden");
+        btnGuide.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-emerald-500 text-slate-950";
+        btnDash.className = "px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white";
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================
+    // 2. 策略教學庫資料與手風琴渲染
+    // =========================================================
+    const STRATEGIES = [
+      {
+        title: "BC（買漲）｜抓大底部反彈與回測起漲",
+        tag: "偏多・經典",
+        cat: "bull",
+        color: "emerald",
+        entry: "空頭大底反彈、突破或回測月線起漲；當天收黑且下影線夠長、位置正確。",
+        contract: "週選做短線；月選做波段（價外 2～3 檔）。",
+        exit: "停損：虧一半出場。停利：正乖離過大（≥ 400 點）平倉。",
+        note: "緩漲盤不適合；若權利金過高，改採價差單。"
+      },
+      {
+        title: "BP（買跌）｜專吃空頭急跌長黑",
+        tag: "偏空・經典",
+        cat: "bear",
+        color: "sky",
+        entry: "跌破月線 150 點、與月線負乖離 ≥ 300 點，或在月線下方破前低點時。",
+        contract: "週選價外 1～4 檔（依剩餘天數與讓分決定）。",
+        exit: "停損：不設。停利：獲利很大時平倉並換倉位（隔日沖）。",
+        note: "崩跌時收盤一定要留倉；出現大漲即停止進場。"
+      },
+      {
+        title: "SC（賣漲）｜飆漲過度時「看不漲」",
+        tag: "偏空・逆勢",
+        cat: "bear",
+        color: "rose",
+        entry: "台股創新高且與月線正乖離 ≥ 400 點（大底部反彈需 ≥ 700 點）。",
+        contract: "月選價平或價外 1 檔（點數 ≥ 100 點、讓分 ≥ 120 點）。",
+        exit: "停損：不設（靠保證金調整／虧 40～50 點換檔或加碼）。停利：拉回百點或獲利過半後單日回吐 5 點平倉。",
+        note: "此為逆勢單不可長抱；空頭下跌過程絕不追空 SC。"
+      },
+      {
+        title: "SP（賣跌）｜強勢多頭賺時間價值",
+        tag: "偏多・經典",
+        cat: "bull",
+        color: "emerald",
+        entry: "確定多頭，台股在月均線上方 100～200 點以上。",
+        contract: "月選價平或價外 1 檔（點數 ≥ 100～200 點，當月不足找次月）。",
+        exit: "停損：虧損 30～40 點務必嚴格停損。停利：正乖離過大、中長黑無下影線、正乖離縮回 100 點內，或獲利過半回吐。",
+        note: "虧損理論上無限大，嚴守 30～40 點停損紅線。"
+      },
+      {
+        title: "賣權多頭價差（BP + SP）｜順勢緩漲 1:1 穩打",
+        tag: "偏多・價差",
+        cat: "bull",
+        color: "emerald",
+        entry: "台股在月線上方（由空翻多最佳）；週三收盤前或週四盤中進場。",
+        contract: "週選價平上下 1 檔；平常間距 100 點，正乖離擴大或月季線黃金交叉改 150 點。",
+        exit: "停損：不設（多頭賭到底）。停利：短時間內賺過半利潤可平倉。",
+        note: "同進同出。地雷：不做差 50 點（手續費貴一倍）、不做價外單（賺少虧多）；高震盪大買賣價差盤勢停用。"
+      },
+      {
+        title: "賣權空頭價差｜高賠率 3:1～4:1 鎖定急跌",
+        tag: "偏空・價差",
+        cat: "bear",
+        color: "sky",
+        entry: "明顯空頭、與月線負乖離 ≥ 200 點（或跌破月線 100 點以上）。",
+        contract: "月選價外 1 & 3 檔，間距至少 200 點（恐慌可拉開至 300～400 點），賺賠比設 3:1～4:1。",
+        exit: "停損：翻多重新站上月線立即投降。停利：短時間賺 7 成以上入袋。",
+        note: "同進同出，亦可作為部位保險使用；高滑點震盪盤慎用。"
+      },
+      {
+        title: "接刀子策略（月 SP + 週 BP 保險）｜恐慌搶反彈",
+        tag: "反轉・組合",
+        cat: "chop",
+        color: "amber",
+        entry: "空頭收黑、負乖離 ≥ 300 點（或破月線第 2 天起）且留 ≥ 50 點長下影線。",
+        contract: "先挑週 BP（< 30 點），再挑月 SP（≥ 100～200 點），須滿足「月 SP 讓分 > 週 BP 讓分」。",
+        exit: "停損：風險鎖定（最大虧約 30～50 點）。停利：正乖離過大或自行設定（最大利潤約百點）。",
+        note: "週五～週二操作較便宜；同進同出，週 BP 若週三自動結算，SP 必須同步平倉。"
+      },
+      {
+        title: "價平雙賣（含分段式全險）｜盤整吃時間價值",
+        tag: "盤整・賣方",
+        cat: "chop",
+        color: "purple",
+        entry: "每日平均漲跌 80 點以內的盤整盤。",
+        contract: "月選價平雙賣（每 6 萬元 1 組；不足 6 萬隨時買讓分 400 的週 BP）。進階可組「月雙賣＋月價差半險＋週極價外半險」。",
+        exit: "出場：跌破月線、單日獲利回吐、出現虧損、或權利金連 2 天不扣反增。",
+        note: "價平 C+P 剩 160～200 點時轉次月倉；高波動大行情暫避。"
+      },
+      {
+        title: "09:00 買賣單當沖快打｜高波動主力節奏",
+        tag: "高波動・當沖",
+        cat: "volatile",
+        color: "amber",
+        entry: "09:00 買賣單出現明確「一增一減」，或權利金過高不適合留倉。",
+        contract: "偏多等壓回買進 BC／多單；偏空等拉高買進 BP／空單（極弱盤 BP 口數可略放大）。",
+        exit: "09:30 前最穩當；達預估高低差或有合理獲利即分批「快樂平倉」，不留過夜。",
+        note: "雙增／雙減直接觀望；波動劇烈時限價下單，嚴禁市價。"
+      },
+      {
+        title: "多頭「隔日沖」吃開高｜收盤進、開盤出",
+        tag: "高波動・偏多",
+        cat: "volatile",
+        color: "emerald",
+        entry: "標準多頭格局（台指期開高機率 > 80%）且近幾日高低差尚未萎縮。",
+        contract: "日盤收盤前進場買進 BC（或多單）。",
+        exit: "隔日開盤平倉收割跳空紅利。",
+        note: "一旦 09:00 轉為「買單大縮水＋賣單大增」，立即停止留多單。"
+      },
+      {
+        title: "空頭／長假前 BP 留倉｜抓跳空急殺",
+        tag: "高波動・偏空",
+        cat: "volatile",
+        color: "sky",
+        entry: "跌破月線與季線且月線下彎，出現「第一天下跌」或連假/長假前。",
+        contract: "收盤前買進週選 BP（20～100 點皆可）。",
+        exit: "鎖定跳空大跌與末段恐慌下殺；出現大高低差黑 K 或賣單創新低時收割。",
+        note: "假期時間長易有利空，但獲利達標仍宜分批平倉，防夜盤急拉回吐。"
+      },
+      {
+        title: "週三結算「樂透」戰法｜11:30 後以小博大",
+        tag: "高波動・結算",
+        cat: "volatile",
+        color: "rose",
+        entry: "前 2～3 天台指期高低差夠大（偏低絕對不玩），且當日權利金未異常居高不下。",
+        contract: "等 11:30 後讓分收斂進場：11:30 買 15～20 點、12:00 買 10～15 點、12:30 買 5～10 點。",
+        exit: "若午盤噴出，依倍數分批獲利了結。",
+        note: "嚴格控制投入金額（歸零不心痛為原則）；外資放假無量日不玩。"
+      }
+    ];
+
+    const COLOR_MAP = {
+      emerald: "border-emerald-500/40 text-emerald-300 bg-emerald-500/10",
+      sky: "border-sky-500/40 text-sky-300 bg-sky-500/10",
+      rose: "border-rose-500/40 text-rose-300 bg-rose-500/10",
+      amber: "border-amber-500/40 text-amber-300 bg-amber-500/10",
+      purple: "border-purple-500/40 text-purple-300 bg-purple-500/10"
+    };
+
+    function renderStrategies(filterCat = "all") {
+      const container = document.getElementById("strategyAccordionList");
+      const list = filterCat === "all" ? STRATEGIES : STRATEGIES.filter(s => s.cat === filterCat);
+
+      container.innerHTML = list.map((s, idx) => {
+        const badgeClass = COLOR_MAP[s.color] || COLOR_MAP.emerald;
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden transition">
+            <button type="button" onclick="toggleAccordion(this)"
+                    class="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-slate-800/60 transition">
+              <div class="min-w-0">
+                <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full border mb-1 ${badgeClass}">${s.tag}</span>
+                <div class="text-sm font-bold text-slate-100 leading-snug">${s.title}</div>
+              </div>
+              <span class="acc-icon text-slate-400 text-lg shrink-0 transition-transform duration-200">＋</span>
+            </button>
+            <div class="acc-body hidden px-4 pb-4 pt-1 border-t border-slate-800/80 text-xs sm:text-sm space-y-2 text-slate-300 leading-relaxed">
+              <div><strong class="text-emerald-300">進場條件：</strong>${s.entry}</div>
+              <div><strong class="text-sky-300">合約挑選：</strong>${s.contract}</div>
+              <div><strong class="text-amber-300">停損停利：</strong>${s.exit}</div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-slate-400 text-xs">
+                <strong class="text-rose-300">備註與地雷：</strong>${s.note}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleAccordion(btn) {
+      const body = btn.nextElementSibling;
+      const icon = btn.querySelector(".acc-icon");
+      const isHidden = body.classList.contains("hidden");
+      body.classList.toggle("hidden");
+      icon.innerText = isHidden ? "－" : "＋";
+    }
+
+    function filterStrategies(cat, btnEl) {
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        b.className = "filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 shrink-0";
+      });
+      btnEl.className = "filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 shrink-0";
+      renderStrategies(cat);
+    }
+
+    // =========================================================
+    // 3. 決策台核心運算與本機儲存 (沿用 v2 STORAGE_KEY)
+    // =========================================================
+    const STORAGE_KEY = "taiex_100k_decision_v2";
     let tradeLogs = [];
+
+    function setOrderPreset(b, s) {
+      document.getElementById("buyDelta").value = b;
+      document.getElementById("sellDelta").value = s;
+      recalcAll();
+    }
 
     function loadState() {
       try {
@@ -206,6 +578,7 @@
         if (s.sellDelta !== undefined) document.getElementById("sellDelta").value = s.sellDelta;
         if (s.range3d !== undefined) document.getElementById("range3d").value = s.range3d;
         if (s.highIv !== undefined) document.getElementById("highIv").checked = s.highIv;
+        if (s.wideSpreadOrChop !== undefined) document.getElementById("wideSpreadOrChop").checked = s.wideSpreadOrChop;
         if (s.holidayEve !== undefined) document.getElementById("holidayEve").checked = s.holidayEve;
         if (Array.isArray(s.checklist)) {
           document.querySelectorAll(".chk-item").forEach((el, idx) => {
@@ -231,6 +604,7 @@
         sellDelta: parseFloat(document.getElementById("sellDelta").value) || 0,
         range3d: parseFloat(document.getElementById("range3d").value) || 0,
         highIv: document.getElementById("highIv").checked,
+        wideSpreadOrChop: document.getElementById("wideSpreadOrChop").checked,
         holidayEve: document.getElementById("holidayEve").checked,
         checklist,
         tradeLogs
@@ -265,13 +639,14 @@
       const sellDelta = parseFloat(document.getElementById("sellDelta").value) || 0;
       const range3d = parseFloat(document.getElementById("range3d").value) || 0;
       const highIv = document.getElementById("highIv").checked;
+      const wideSpreadOrChop = document.getElementById("wideSpreadOrChop").checked;
       const holidayEve = document.getElementById("holidayEve").checked;
 
       let l1 = "";
       if (diff >= 400) {
         l1 = "第一層（乖離）：正乖離 ≥ 400 點，留意漲多壓回或逆勢賣方/雙賣節奏，切忌追高或長抱逆勢單。";
       } else if (diff >= 100) {
-        l1 = "第一層（乖離）：位於月線上方 ≥ 100 點，偏多格局為主，優先順勢偏多、價差或嚴守停損。";
+        l1 = "第一層（乖離）：位於月線上方 ≥ 100 點，偏多格局為主，留意順勢偏多、常開高短打節奏與停利紀律。";
       } else if (diff <= -300) {
         l1 = "第一層（乖離）：負乖離 ≤ -300 點，偏空或跌深波動大，留意空頭單邊/價差或跌深反彈條件。";
       } else {
@@ -279,14 +654,16 @@
       }
 
       let l2 = "";
-      if (buyDelta > 0 && sellDelta <= 0) {
-        l2 = "第二層（09:00 買賣單）：買單增加且賣單未擴增，短線買氣偏積極，留意壓回低接或順勢偏多節奏。";
+      if (buyDelta > 0 && sellDelta < 0) {
+        l2 = "第二層（09:00 買賣單）：買增賣減（一增一減偏多），短線買氣偏積極，留意壓回低接或順勢偏多。";
       } else if (buyDelta < 0 && sellDelta > 0) {
-        l2 = "第二層（09:00 買賣單）：買單縮水且賣單增加，高檔壓力或追高意願降溫，多單宜留意獲利了結或減碼。";
+        l2 = "第二層（09:00 買賣單）：買減賣增（一增一減偏空），高檔壓力或追高意願降溫，多單宜獲利了結或偏空操作。";
+      } else if (buyDelta > 0 && sellDelta > 0) {
+        l2 = "第二層（09:00 買賣單）：買賣單雙增，先不強求單邊判斷，搭配前日漲跌與開盤高低觀察再出手。";
       } else if (buyDelta < 0 && sellDelta < 0) {
-        l2 = "第二層（09:00 買賣單）：買賣單雙雙減少，偏向整理或觀望盤，建議縮小口數、不追高殺低。";
+        l2 = "第二層（09:00 買賣單）：買賣單雙減，偏向整理或觀望盤，建議縮小口數、不追高殺低。";
       } else {
-        l2 = "第二層（09:00 買賣單）：買賣單變化交錯，建議先看開盤高低與盤中走勢再決定是否出手。";
+        l2 = "第二層（09:00 買賣單）：買賣單變化平緩，建議先看開盤高低與盤中走勢再決定是否出手。";
       }
 
       let l3 = `第三層（風控與波動）：單筆風險上限 ${maxRisk.toLocaleString()} 元。`;
@@ -296,6 +673,9 @@
         l3 += " 近幾日高低差偏大，波動劇烈，嚴控口數與停利停損，不硬凹單。";
       } else {
         l3 += " 波動相對溫和，依檢核表小口練習，有合理獲利可適度停利。";
+      }
+      if (wideSpreadOrChop) {
+        l3 += " ⚠️ 近期劇烈震盪或買賣價差大：慎用價差單與市價單，優先限價小口、防滑點與手滑。";
       }
       if (holidayEve) {
         l3 += " ⚠️ 接近結算或長假，留倉前務必評估跳空與時間價值風險。";
@@ -315,6 +695,7 @@
       const dateVal = document.getElementById("logDate").value || new Date().toISOString().slice(0, 10);
       const stratVal = document.getElementById("logStrat").value.trim() || "一般操作";
       const pnlVal = parseFloat(document.getElementById("logPnl").value);
+      const ruleVal = document.getElementById("logRuleOk").value;
       const noteVal = document.getElementById("logNote").value.trim();
 
       if (isNaN(pnlVal)) return;
@@ -324,6 +705,7 @@
         date: dateVal,
         strat: stratVal,
         pnl: pnlVal,
+        rule: ruleVal,
         note: noteVal
       });
 
@@ -369,6 +751,7 @@
                 <span class="${isPos ? "text-emerald-400" : "text-rose-400"} font-bold">
                   ${isPos ? "+" : ""}${Number(item.pnl).toLocaleString()} 元
                 </span>
+                <span class="text-slate-400 text-[11px] ml-1">[${item.rule || "依紀律執行"}]</span>
               </div>
               ${item.note ? `<div class="text-slate-400 truncate mt-0.5">${item.note}</div>` : ""}
             </div>
@@ -378,9 +761,11 @@
       }).join("");
     }
 
+    // 初始化
     document.getElementById("logDate").value = new Date().toISOString().slice(0, 10);
     loadState();
     recalcAll();
+    renderStrategies("all");
   </script>
 </body>
 </html>
